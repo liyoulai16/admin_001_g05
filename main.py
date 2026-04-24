@@ -15,11 +15,35 @@ class ProductInventoryApp:
         self.style.theme_use("clam")
         
         # 配置样式
-        self.style.configure("TButton", font=("Microsoft YaHei", 10), padding=6)
-        self.style.configure("TLabel", font=("Microsoft YaHei", 10))
-        self.style.configure("TEntry", font=("Microsoft YaHei", 10), padding=4)
-        self.style.configure("Treeview", font=("Microsoft YaHei", 9))
-        self.style.configure("Treeview.Heading", font=("Microsoft YaHei", 10, "bold"))
+        # 主窗口背景色
+        self.root.configure(bg="#f0f0f0")
+        
+        # 按钮样式
+        self.style.configure("TButton", font=("Microsoft YaHei", 10), padding=6, background="#4CAF50", foreground="white")
+        self.style.map("TButton", background=[("active", "#45a049")])
+        
+        # 标签样式
+        self.style.configure("TLabel", font=("Microsoft YaHei", 10), background="#f0f0f0")
+        
+        # 输入框样式
+        self.style.configure("TEntry", font=("Microsoft YaHei", 10), padding=4, fieldbackground="white")
+        
+        # 树视图样式
+        self.style.configure("Treeview", font=("Microsoft YaHei", 9), background="white", fieldbackground="white")
+        self.style.configure("Treeview.Heading", font=("Microsoft YaHei", 10, "bold"), background="#4CAF50", foreground="white")
+        self.style.map("Treeview.Heading", background=[("active", "#45a049")])
+        
+        # 标签框样式
+        self.style.configure("TLabelframe", font=("Microsoft YaHei", 10, "bold"), background="#f0f0f0")
+        self.style.configure("TLabelframe.Label", font=("Microsoft YaHei", 10, "bold"), background="#f0f0f0")
+        
+        # 标签页样式
+        self.style.configure("TNotebook", background="#f0f0f0")
+        self.style.configure("TNotebook.Tab", font=("Microsoft YaHei", 10), padding=[10, 5], background="#e0e0e0")
+        self.style.map("TNotebook.Tab", background=[("selected", "#4CAF50"), ("active", "#a5d6a7")], foreground=[("selected", "white")])
+        
+        # 框架样式
+        self.style.configure("TFrame", background="#f0f0f0")
         
         # 初始化数据库
         self.db_path = os.path.join(os.path.dirname(__file__), "inventory.db")
@@ -35,10 +59,12 @@ class ProductInventoryApp:
         
         # 商品分类管理标签页
         self.category_frame = ttk.Frame(self.notebook, padding=10)
+        self.category_frame.configure(style="TFrame")
         self.notebook.add(self.category_frame, text="商品分类管理")
         
         # 商品档案管理标签页
         self.product_frame = ttk.Frame(self.notebook, padding=10)
+        self.product_frame.configure(style="TFrame")
         self.notebook.add(self.product_frame, text="商品档案管理")
         
         # 初始化标签页内容
