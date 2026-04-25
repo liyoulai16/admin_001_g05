@@ -119,7 +119,7 @@ class StockInForm:
                                 activebackground='#219a52', activeforeground='white',
                                 relief=tk.FLAT, cursor='hand2',
                                 command=self.do_stock_in,
-                                padx=20, pady=12)
+                                padx=20, pady=16, height=1)
         confirm_btn.pack(side=tk.LEFT, padx=(0, 10), fill=tk.X, expand=True)
         
         cancel_btn = tk.Button(button_frame, text="❌ 取消",
@@ -128,7 +128,7 @@ class StockInForm:
                                activebackground='#2c3e50', activeforeground='white',
                                relief=tk.FLAT, cursor='hand2',
                                command=self.window.destroy,
-                               padx=20, pady=12)
+                               padx=20, pady=16, height=1)
         cancel_btn.pack(side=tk.RIGHT, padx=(10, 0), fill=tk.X, expand=True)
         
         qty_spin.focus_set()
@@ -284,6 +284,15 @@ class StockInLogViewer:
                                 padx=15, pady=6)
         refresh_btn.pack(side=tk.LEFT, padx=5)
         
+        delete_btn = tk.Button(button_frame, text="🗑️ 删除选中",
+                              font=('Microsoft YaHei UI', 10),
+                              bg=self.theme['danger'], fg='white',
+                              activebackground='#e53e3e', activeforeground='white',
+                              relief=tk.FLAT, cursor='hand2',
+                              command=self.delete_selected_log,
+                              padx=15, pady=6)
+        delete_btn.pack(side=tk.LEFT, padx=5)
+        
         close_btn = tk.Button(button_frame, text="❌ 关闭",
                               font=('Microsoft YaHei UI', 10),
                               bg=self.theme['dark'], fg='white',
@@ -324,3 +333,39 @@ class StockInLogViewer:
                 self.tree.item(item_id, tags=('evenrow',))
         
         self.log_count_label.config(text=f"共 {len(logs)} 条记录")
+    
+    def delete_selected_log(self):
+        selected_items = self.tree.selection()
+        
+        if not selected_items:
+            messagebox.showwarning("提示", "请先选择要删除的入库记录", parent=self.window)
+            return
+        
+        selected_item = selected_items[0]
+        values = self.tree.item(selected_item, 'values')
+        log_id = values[0]
+        item_name = values[1]
+        quantity = values[2]
+        
+        log_details = StockInService.get_log_by_id(log_id)
+        
+        if not log_details:
+            messagebox.showerror("错误", "无法获取入库记录详情", parent=self.window)
+            return
+        
+        confirm_message = f"确定要删除这条入库记录吗？\n\n"
+        confirm_message += f"物品名称: {item_name}\n"
+        confirm_message += f"入库数量: {quantity}\n"
+        confirm_message += f"操作人: {log_details['operator_name'] or '系统'}\n\n"
+        confirm_message += "⚠️ 注意：删除此记录将同时回滚库存数量！"
+        
+        result = messagebox.askyesno("确认删除", confirm_message, parent=self.window)
+        
+        if result:
+            success, message = StockInService.delete_log(log_id)
+            
+            if success:
+                messagebox.showinfo("成功", message, parent=self.window)
+                self.load_logs()
+            else:
+                messagebox.showerror("失败", message, parent=self.window)

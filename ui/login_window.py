@@ -185,7 +185,7 @@ class LoginWindow:
                                activebackground=theme['accent_hover'], activeforeground='white',
                                relief=tk.FLAT, cursor='hand2',
                                command=self.do_login,
-                               padx=25, pady=14)
+                               padx=25, pady=18, height=1)
         self.login_btn.pack(fill=tk.X, pady=(5, 0))
         
         self.login_btn.bind('<Enter>', lambda e: self.login_btn.config(bg=theme['accent_hover']))
