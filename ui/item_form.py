@@ -58,9 +58,9 @@ class ItemForm:
         self.price_var = tk.DoubleVar(value=0.0)
         price_frame = ttk.Frame(form_frame)
         price_frame.grid(row=4, column=1, pady=10, sticky=tk.EW)
-        ttk.Label(price_frame, text="¥", style='Form.TLabel').pack(side=tk.LEFT, padx=(0, 5))
         price_entry = ttk.Entry(price_frame, textvariable=self.price_var, width=25)
         price_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        ttk.Label(price_frame, text="¥", style='Form.TLabel').pack(side=tk.LEFT, padx=(5, 0))
         
         # 位置
         ttk.Label(form_frame, text="位置:", style='Form.TLabel').grid(row=5, column=0, sticky=tk.W, pady=10)
@@ -192,9 +192,9 @@ class ItemEditForm:
         self.price_var = tk.DoubleVar(value=self.item['price'])
         price_frame = ttk.Frame(form_frame)
         price_frame.grid(row=4, column=1, pady=10, sticky=tk.EW)
-        ttk.Label(price_frame, text="¥", style='Form.TLabel').pack(side=tk.LEFT, padx=(0, 5))
         price_entry = ttk.Entry(price_frame, textvariable=self.price_var, width=25)
         price_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        ttk.Label(price_frame, text="¥", style='Form.TLabel').pack(side=tk.LEFT, padx=(5, 0))
         
         # 位置
         ttk.Label(form_frame, text="位置:", style='Form.TLabel').grid(row=5, column=0, sticky=tk.W, pady=10)
