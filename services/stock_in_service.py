@@ -147,3 +147,86 @@ class StockInService:
             })
         
         return result
+    
+    @staticmethod
+    def get_log_by_id(log_id):
+        conn = get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+        SELECT l.id, l.item_id, l.quantity, l.previous_quantity, l.new_quantity,
+               l.operator_id, l.operator_name, l.remark, l.created_at,
+               i.name as item_name, i.quantity as current_quantity
+        FROM stock_in_logs l
+        LEFT JOIN items i ON l.item_id = i.id
+        WHERE l.id = ?
+        ''', (log_id,))
+        
+        log = cursor.fetchone()
+        conn.close()
+        
+        if log:
+            return {
+                'id': log[0],
+                'item_id': log[1],
+                'quantity': log[2],
+                'previous_quantity': log[3],
+                'new_quantity': log[4],
+                'operator_id': log[5],
+                'operator_name': log[6],
+                'remark': log[7],
+                'created_at': log[8],
+                'item_name': log[9] if log[9] else '已删除物品',
+                'current_quantity': log[10]
+            }
+        return None
+    
+    @staticmethod
+    def delete_log(log_id):
+        conn = get_connection()
+        cursor = conn.cursor()
+        
+        try:
+            cursor.execute('SELECT * FROM stock_in_logs WHERE id = ?', (log_id,))
+            log = cursor.fetchone()
+            
+            if not log:
+                conn.close()
+                return False, "入库记录不存在"
+            
+            item_id = log[1]
+            quantity = log[2]
+            previous_quantity = log[3]
+            new_quantity = log[4]
+            
+            cursor.execute('SELECT id, quantity FROM items WHERE id = ?', (item_id,))
+            item = cursor.fetchone()
+            
+            if item:
+                current_quantity = item[1]
+                
+                if current_quantity < quantity:
+                    conn.close()
+                    return False, f"无法删除：当前库存 ({current_quantity}) 小于入库数量 ({quantity})，删除后库存将为负数"
+                
+                updated_quantity = current_quantity - quantity
+                cursor.execute('''
+                UPDATE items 
+                SET quantity = ?, updated_at = CURRENT_TIMESTAMP 
+                WHERE id = ?
+                ''', (updated_quantity, item_id))
+            
+            cursor.execute('DELETE FROM stock_in_logs WHERE id = ?', (log_id,))
+            
+            conn.commit()
+            conn.close()
+            
+            if item:
+                return True, f"删除成功：已回滚库存 {quantity} 件"
+            else:
+                return True, "删除成功（物品已不存在，仅删除记录）"
+                
+        except Exception as e:
+            conn.rollback()
+            conn.close()
+            return False, str(e)
