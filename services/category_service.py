@@ -23,7 +23,7 @@ class CategoryService:
         conn = get_connection()
         cursor = conn.cursor()
         
-        cursor.execute('SELECT * FROM categories ORDER BY name')
+        cursor.execute('SELECT * FROM categories ORDER BY id')
         categories = cursor.fetchall()
         
         conn.close()
