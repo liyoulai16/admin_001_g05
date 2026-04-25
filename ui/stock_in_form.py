@@ -119,7 +119,7 @@ class StockInForm:
                                 activebackground='#219a52', activeforeground='white',
                                 relief=tk.FLAT, cursor='hand2',
                                 command=self.do_stock_in,
-                                padx=20, pady=16, height=1)
+                                padx=20, pady=25)
         confirm_btn.pack(side=tk.LEFT, padx=(0, 10), fill=tk.X, expand=True)
         
         cancel_btn = tk.Button(button_frame, text="❌ 取消",
@@ -128,7 +128,7 @@ class StockInForm:
                                activebackground='#2c3e50', activeforeground='white',
                                relief=tk.FLAT, cursor='hand2',
                                command=self.window.destroy,
-                               padx=20, pady=16, height=1)
+                               padx=20, pady=25)
         cancel_btn.pack(side=tk.RIGHT, padx=(10, 0), fill=tk.X, expand=True)
         
         qty_spin.focus_set()
