@@ -13,7 +13,7 @@ class StockInForm:
         
         self.window = tk.Toplevel(parent)
         self.window.title("物品入库")
-        self.window.geometry("450x400")
+        self.window.geometry("480x480")
         self.window.resizable(False, False)
         self.window.transient(parent)
         self.window.grab_set()
@@ -55,7 +55,7 @@ class StockInForm:
                  font=('Microsoft YaHei UI', 16, 'bold'),
                  bg=self.theme['accent'], fg='white').pack()
         
-        content_frame = tk.Frame(main_frame, bg=self.theme['bg_secondary'], padx=40, pady=30)
+        content_frame = tk.Frame(main_frame, bg=self.theme['bg_secondary'], padx=40, pady=35)
         content_frame.pack(fill=tk.BOTH, expand=True)
         
         tk.Label(content_frame, text="物品名称",
@@ -111,7 +111,7 @@ class StockInForm:
         remark_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 12), pady=10)
         
         button_frame = tk.Frame(content_frame, bg=self.theme['bg_secondary'])
-        button_frame.pack(fill=tk.X, pady=(10, 0))
+        button_frame.pack(fill=tk.X, pady=(20, 0))
         
         confirm_btn = tk.Button(button_frame, text="✅ 确认入库",
                                 font=('Microsoft YaHei UI', 12, 'bold'),
