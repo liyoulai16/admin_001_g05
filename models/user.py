@@ -1,7 +1,8 @@
 class User:
-    def __init__(self, id, username, role, created_at):
+    def __init__(self, id, username, password, role, created_at):
         self.id = id
         self.username = username
+        self.password = password
         self.role = role
         self.created_at = created_at
     
@@ -18,6 +19,7 @@ class User:
         return cls(
             data['id'],
             data['username'],
+            data.get('password', ''),
             data['role'],
             data['created_at']
         )
