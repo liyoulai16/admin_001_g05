@@ -8,10 +8,10 @@ class InventoryService:
         cursor = conn.cursor()
         
         cursor.execute('''
-        INSERT INTO items (name, category_id, quantity, price, location)
+        INSERT INTO items (name, category_id, location_id, quantity, price)
         VALUES (?, ?, ?, ?, ?)
         ''', (item_data['name'], item_data.get('category_id'), 
-              item_data['quantity'], item_data['price'], item_data['location']))
+              item_data.get('location_id'), item_data['quantity'], item_data['price']))
         
         item_id = cursor.lastrowid
         conn.commit()
@@ -37,9 +37,11 @@ class InventoryService:
         cursor = conn.cursor()
         
         cursor.execute('''
-        SELECT i.id, i.name, i.category_id, i.quantity, i.price, i.location, c.name as category_name
+        SELECT i.id, i.name, i.category_id, i.location_id, i.quantity, i.price, 
+               c.name as category_name, l.name as location_name
         FROM items i
         LEFT JOIN categories c ON i.category_id = c.id
+        LEFT JOIN locations l ON i.location_id = l.id
         ''')
         items = cursor.fetchall()
         
@@ -51,10 +53,11 @@ class InventoryService:
                 'id': item[0],
                 'name': item[1],
                 'category_id': item[2],
-                'quantity': item[3],
-                'price': item[4],
-                'location': item[5],
-                'category_name': item[6] if item[6] else '未分类'
+                'location_id': item[3],
+                'quantity': item[4],
+                'price': item[5],
+                'category_name': item[6] if item[6] else '未分类',
+                'location_name': item[7] if item[7] else '未指定'
             })
         
         return result
@@ -65,9 +68,11 @@ class InventoryService:
         cursor = conn.cursor()
         
         cursor.execute('''
-        SELECT i.id, i.name, i.category_id, i.quantity, i.price, i.location, c.name as category_name
+        SELECT i.id, i.name, i.category_id, i.location_id, i.quantity, i.price, 
+               c.name as category_name, l.name as location_name
         FROM items i
         LEFT JOIN categories c ON i.category_id = c.id
+        LEFT JOIN locations l ON i.location_id = l.id
         WHERE i.id = ?
         ''', (item_id,))
         item = cursor.fetchone()
@@ -79,10 +84,11 @@ class InventoryService:
                 'id': item[0],
                 'name': item[1],
                 'category_id': item[2],
-                'quantity': item[3],
-                'price': item[4],
-                'location': item[5],
-                'category_name': item[6] if item[6] else '未分类'
+                'location_id': item[3],
+                'quantity': item[4],
+                'price': item[5],
+                'category_name': item[6] if item[6] else '未分类',
+                'location_name': item[7] if item[7] else '未指定'
             }
         return None
     
@@ -92,10 +98,11 @@ class InventoryService:
         cursor = conn.cursor()
         
         cursor.execute('''
-        UPDATE items SET name = ?, category_id = ?, quantity = ?, price = ?, location = ?
+        UPDATE items SET name = ?, category_id = ?, location_id = ?, quantity = ?, price = ?
         WHERE id = ?
         ''', (item_data['name'], item_data.get('category_id'), 
-              item_data['quantity'], item_data['price'], item_data['location'], item_id))
+              item_data.get('location_id'), item_data['quantity'], 
+              item_data['price'], item_id))
         
         affected_rows = cursor.rowcount
         conn.commit()
