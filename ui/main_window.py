@@ -4,9 +4,11 @@ from .item_form import ItemForm, ItemEditForm
 from .user_form import UserForm
 from .category_form import CategoryForm
 from .location_form import LocationForm
+from .stock_in_form import StockInForm, StockInLogViewer
 from services.inventory_service import InventoryService
 from services.category_service import CategoryService
 from services.location_service import LocationService
+from utils.theme_manager import theme_manager
 
 class MainWindow:
     def __init__(self, root, current_user=None):
@@ -14,8 +16,10 @@ class MainWindow:
         self.current_user = current_user
         
         self.root.title("库存管理系统")
-        self.root.geometry("1100x750")
-        self.root.minsize(900, 650)
+        self.root.geometry("1150x780")
+        self.root.minsize(950, 680)
+        
+        theme_manager.register_callback(self.on_theme_changed)
         
         self.setup_styles()
         self.create_menu_bar()
@@ -27,29 +31,60 @@ class MainWindow:
         self.categories = CategoryService.get_all_categories()
         self.locations = LocationService.get_all_locations()
         self.load_items()
+        
+        self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+    
+    def on_closing(self):
+        theme_manager.unregister_callback(self.on_theme_changed)
+        self.root.destroy()
+    
+    def on_theme_changed(self):
+        self.setup_styles()
+        self.refresh_all()
+        self.update_widgets_theme()
+    
+    def update_widgets_theme(self):
+        theme = theme_manager.get_theme()
+        
+        if hasattr(self, 'toolbar_frame'):
+            self.toolbar_frame.configure(bg=theme['toolbar'])
+        
+        if hasattr(self, 'filter_frame'):
+            self.filter_frame.configure(bg=theme['filter_bar'])
+        
+        if hasattr(self, 'status_frame'):
+            self.status_frame.configure(bg=theme['status_bar'])
+        
+        if hasattr(self, 'main_frame'):
+            self.main_frame.configure(bg=theme['bg_secondary'])
+        
+        if hasattr(self, 'tree_container'):
+            self.tree_container.configure(bg=theme['bg_tertiary'])
     
     def setup_styles(self):
+        theme = theme_manager.get_theme()
         style = ttk.Style()
         style.theme_use('clam')
         
         style.configure('Custom.Treeview',
-                       background='white',
-                       foreground='black',
+                       background=theme['tree_bg'],
+                       foreground=theme['tree_fg'],
                        rowheight=32,
-                       fieldbackground='white',
+                       fieldbackground=theme['tree_bg'],
                        borderwidth=1,
                        relief='solid')
         
         style.configure('Custom.Treeview.Heading',
-                       background='#3498db',
-                       foreground='white',
+                       background=theme['tree_heading_bg'],
+                       foreground=theme['tree_heading_fg'],
                        font=('Microsoft YaHei UI', 10, 'bold'),
                        padding=8,
                        relief='flat')
         
         style.map('Custom.Treeview',
-                 background=[('selected', '#2980b9'), ('!selected', 'white')],
-                 foreground=[('selected', 'white')])
+                 background=[('selected', theme['tree_selected_bg']), 
+                           ('!selected', theme['tree_bg'])],
+                 foreground=[('selected', theme['tree_selected_fg'])])
         
         style.configure('Action.TButton',
                        font=('Microsoft YaHei UI', 10),
@@ -60,122 +95,155 @@ class MainWindow:
                        padding=6)
         
         style.configure('TNotebook',
-                       background='#f8f9fa')
+                       background=theme['bg'])
         style.configure('TNotebook.Tab',
                        padding=[15, 5],
                        font=('Microsoft YaHei UI', 10))
         
         style.configure('Title.TLabel',
                        font=('Microsoft YaHei UI', 14, 'bold'),
-                       foreground='#2c3e50')
+                       foreground=theme['fg'])
         
         style.configure('Filter.TLabel',
                        font=('Microsoft YaHei UI', 10),
-                       foreground='#555555')
+                       foreground=theme['fg_secondary'])
         
         style.configure('Status.TLabel',
                        font=('Microsoft YaHei UI', 9),
-                       foreground='#7f8c8d')
+                       foreground=theme['fg_muted'])
         
         style.layout('Custom.Treeview', [
             ('Custom.Treeview.treearea', {'sticky': 'nswe'})
         ])
     
     def create_menu_bar(self):
+        theme = theme_manager.get_theme()
         menubar = tk.Menu(self.root)
         self.root.config(menu=menubar)
         
         file_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="文件", menu=file_menu)
-        file_menu.add_command(label="刷新", command=self.refresh_all)
+        menubar.add_cascade(label="📁 文件", menu=file_menu)
+        file_menu.add_command(label="🔄 刷新", command=self.refresh_all)
         file_menu.add_separator()
-        file_menu.add_command(label="退出登录", command=self.logout)
-        file_menu.add_command(label="退出", command=self.root.quit)
+        file_menu.add_command(label="🚪 退出登录", command=self.logout)
+        file_menu.add_command(label="❌ 退出", command=self.on_closing)
+        
+        view_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="👁️ 视图", menu=view_menu)
+        
+        theme_text = "🌙 切换到深色主题" if theme_manager.is_light() else "☀️ 切换到浅色主题"
+        view_menu.add_command(label=theme_text, command=self.toggle_theme)
         
         manage_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="管理", menu=manage_menu)
+        menubar.add_cascade(label="⚙️ 管理", menu=manage_menu)
         
         if self.current_user and self.current_user.role == 'admin':
-            manage_menu.add_command(label="分类管理", command=self.open_category_form)
-            manage_menu.add_command(label="位置管理", command=self.open_location_form)
-            manage_menu.add_command(label="用户管理", command=self.open_user_form)
+            manage_menu.add_command(label="📂 分类管理", command=self.open_category_form)
+            manage_menu.add_command(label="📍 位置管理", command=self.open_location_form)
+            manage_menu.add_command(label="👥 用户管理", command=self.open_user_form)
         else:
-            manage_menu.add_command(label="分类管理", command=self.open_category_form)
-            manage_menu.add_command(label="位置管理", command=self.open_location_form)
+            manage_menu.add_command(label="📂 分类管理", command=self.open_category_form)
+            manage_menu.add_command(label="📍 位置管理", command=self.open_location_form)
+        
+        log_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="📊 记录", menu=log_menu)
+        log_menu.add_command(label="📋 入库记录", command=self.open_stock_in_logs)
         
         help_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="帮助", menu=help_menu)
-        help_menu.add_command(label="关于", command=self.show_about)
+        menubar.add_cascade(label="❓ 帮助", menu=help_menu)
+        help_menu.add_command(label="ℹ️ 关于", command=self.show_about)
+    
+    def toggle_theme(self):
+        theme_manager.toggle_theme()
+        self.refresh_menu_bar()
+    
+    def refresh_menu_bar(self):
+        self.create_menu_bar()
     
     def create_toolbar(self):
-        toolbar_frame = tk.Frame(self.root, bg='#ecf0f1', padx=10, pady=8)
-        toolbar_frame.pack(fill=tk.X, side=tk.TOP)
+        theme = theme_manager.get_theme()
+        self.toolbar_frame = tk.Frame(self.root, bg=theme['toolbar'], padx=10, pady=8)
+        self.toolbar_frame.pack(fill=tk.X, side=tk.TOP)
         
         btn_style = {'font': ('Microsoft YaHei UI', 10), 'padx': 15, 'pady': 5, 
                      'relief': tk.FLAT, 'cursor': 'hand2'}
         
-        tk.Button(toolbar_frame, text="➕ 添加物品", 
+        tk.Button(self.toolbar_frame, text="➕ 添加物品", 
                   command=self.open_add_item_form,
-                  bg='#3498db', fg='white',
-                  activebackground='#2980b9', activeforeground='white',
+                  bg=theme['accent'], fg='white',
+                  activebackground=theme['accent_hover'], activeforeground='white',
                   **btn_style).pack(side=tk.LEFT, padx=3)
         
-        tk.Button(toolbar_frame, text="✏️ 编辑物品", 
+        tk.Button(self.toolbar_frame, text="📥 物品入库", 
+                  command=self.open_stock_in_form,
+                  bg=theme['success'], fg='white',
+                  activebackground='#219a52', activeforeground='white',
+                  **btn_style).pack(side=tk.LEFT, padx=3)
+        
+        tk.Button(self.toolbar_frame, text="✏️ 编辑物品", 
                   command=self.open_edit_item_form,
-                  bg='#f39c12', fg='white',
+                  bg=theme['warning'], fg='white',
                   activebackground='#e67e22', activeforeground='white',
                   **btn_style).pack(side=tk.LEFT, padx=3)
         
-        tk.Button(toolbar_frame, text="🗑️ 删除物品", 
+        tk.Button(self.toolbar_frame, text="🗑️ 删除物品", 
                   command=self.delete_selected_item,
-                  bg='#e74c3c', fg='white',
+                  bg=theme['danger'], fg='white',
                   activebackground='#c0392b', activeforeground='white',
                   **btn_style).pack(side=tk.LEFT, padx=3)
         
-        tk.Frame(toolbar_frame, bg='#bdc3c7', width=2, height=30).pack(side=tk.LEFT, padx=15)
+        tk.Frame(self.toolbar_frame, bg=theme['border'], width=2, height=30).pack(side=tk.LEFT, padx=15)
         
-        tk.Button(toolbar_frame, text="📂 分类管理", 
+        tk.Button(self.toolbar_frame, text="📂 分类管理", 
                   command=self.open_category_form,
-                  bg='#9b59b6', fg='white',
+                  bg=theme['purple'], fg='white',
                   activebackground='#8e44ad', activeforeground='white',
                   **btn_style).pack(side=tk.LEFT, padx=3)
         
-        tk.Button(toolbar_frame, text="📍 位置管理", 
+        tk.Button(self.toolbar_frame, text="📍 位置管理", 
                   command=self.open_location_form,
-                  bg='#1abc9c', fg='white',
+                  bg=theme['teal'], fg='white',
                   activebackground='#16a085', activeforeground='white',
                   **btn_style).pack(side=tk.LEFT, padx=3)
         
         if self.current_user and self.current_user.role == 'admin':
-            tk.Frame(toolbar_frame, bg='#bdc3c7', width=2, height=30).pack(side=tk.LEFT, padx=15)
-            tk.Button(toolbar_frame, text="👥 用户管理", 
+            tk.Frame(self.toolbar_frame, bg=theme['border'], width=2, height=30).pack(side=tk.LEFT, padx=15)
+            tk.Button(self.toolbar_frame, text="👥 用户管理", 
                       command=self.open_user_form,
-                      bg='#34495e', fg='white',
+                      bg=theme['dark'], fg='white',
                       activebackground='#2c3e50', activeforeground='white',
                       **btn_style).pack(side=tk.LEFT, padx=3)
         
-        tk.Frame(toolbar_frame, bg='#bdc3c7', width=2, height=30).pack(side=tk.LEFT, padx=15)
+        tk.Frame(self.toolbar_frame, bg=theme['border'], width=2, height=30).pack(side=tk.LEFT, padx=15)
         
-        tk.Button(toolbar_frame, text="🔄 刷新", 
+        theme_icon = "🌙" if theme_manager.is_light() else "☀️"
+        tk.Button(self.toolbar_frame, text=f"{theme_icon} 主题", 
+                  command=self.toggle_theme,
+                  bg=theme['purple'], fg='white',
+                  activebackground='#8e44ad', activeforeground='white',
+                  **btn_style).pack(side=tk.LEFT, padx=3)
+        
+        tk.Button(self.toolbar_frame, text="🔄 刷新", 
                   command=self.refresh_all,
-                  bg='#95a5a6', fg='white',
-                  activebackground='#7f8c8d', activeforeground='white',
+                  bg=theme['fg_muted'], fg='white',
+                  activebackground='#6c7a7d', activeforeground='white',
                   **btn_style).pack(side=tk.LEFT, padx=3)
     
     def create_filter_bar(self):
-        filter_frame = tk.Frame(self.root, bg='#f8f9fa', padx=15, pady=10)
-        filter_frame.pack(fill=tk.X, side=tk.TOP)
+        theme = theme_manager.get_theme()
+        self.filter_frame = tk.Frame(self.root, bg=theme['filter_bar'], padx=15, pady=10)
+        self.filter_frame.pack(fill=tk.X, side=tk.TOP)
         
-        left_frame = tk.Frame(filter_frame, bg='#f8f9fa')
+        left_frame = tk.Frame(self.filter_frame, bg=theme['filter_bar'])
         left_frame.pack(side=tk.LEFT)
         
         tk.Label(left_frame, text="🔍 筛选条件:", 
                  font=('Microsoft YaHei UI', 10, 'bold'),
-                 bg='#f8f9fa', fg='#2c3e50').pack(side=tk.LEFT, padx=(0, 15))
+                 bg=theme['filter_bar'], fg=theme['fg']).pack(side=tk.LEFT, padx=(0, 15))
         
         tk.Label(left_frame, text="分类:", 
                  font=('Microsoft YaHei UI', 10),
-                 bg='#f8f9fa', fg='#555555').pack(side=tk.LEFT, padx=(0, 5))
+                 bg=theme['filter_bar'], fg=theme['fg_secondary']).pack(side=tk.LEFT, padx=(0, 5))
         
         self.category_filter_var = tk.StringVar(value="全部")
         self.category_combo = ttk.Combobox(left_frame, 
@@ -189,7 +257,7 @@ class MainWindow:
         
         tk.Label(left_frame, text="位置:", 
                  font=('Microsoft YaHei UI', 10),
-                 bg='#f8f9fa', fg='#555555').pack(side=tk.LEFT, padx=(0, 5))
+                 bg=theme['filter_bar'], fg=theme['fg_secondary']).pack(side=tk.LEFT, padx=(0, 5))
         
         self.location_filter_var = tk.StringVar(value="全部")
         self.location_combo = ttk.Combobox(left_frame, 
@@ -201,12 +269,12 @@ class MainWindow:
         self.update_location_combo()
         self.location_combo.bind('<<ComboboxSelected>>', self.on_filter_change)
         
-        right_frame = tk.Frame(filter_frame, bg='#f8f9fa')
+        right_frame = tk.Frame(self.filter_frame, bg=theme['filter_bar'])
         right_frame.pack(side=tk.RIGHT)
         
         tk.Label(right_frame, text="搜索:", 
                  font=('Microsoft YaHei UI', 10),
-                 bg='#f8f9fa', fg='#555555').pack(side=tk.LEFT, padx=(0, 5))
+                 bg=theme['filter_bar'], fg=theme['fg_secondary']).pack(side=tk.LEFT, padx=(0, 5))
         
         self.search_var = tk.StringVar()
         search_entry = ttk.Entry(right_frame, textvariable=self.search_var, 
@@ -217,14 +285,14 @@ class MainWindow:
         tk.Button(right_frame, text="搜索", 
                   command=self.search_items,
                   font=('Microsoft YaHei UI', 9),
-                  bg='#3498db', fg='white',
+                  bg=theme['accent'], fg='white',
                   relief=tk.FLAT, padx=12, pady=3,
                   cursor='hand2').pack(side=tk.LEFT, padx=2)
         
         tk.Button(right_frame, text="清除", 
                   command=self.clear_search,
                   font=('Microsoft YaHei UI', 9),
-                  bg='#95a5a6', fg='white',
+                  bg=theme['fg_muted'], fg='white',
                   relief=tk.FLAT, padx=12, pady=3,
                   cursor='hand2').pack(side=tk.LEFT, padx=2)
     
@@ -239,26 +307,27 @@ class MainWindow:
         self.location_combo['values'] = location_names
     
     def create_main_content(self):
-        main_frame = tk.Frame(self.root, bg='#ffffff', padx=15, pady=10)
-        main_frame.pack(fill=tk.BOTH, expand=True)
+        theme = theme_manager.get_theme()
+        self.main_frame = tk.Frame(self.root, bg=theme['bg_secondary'], padx=15, pady=10)
+        self.main_frame.pack(fill=tk.BOTH, expand=True)
         
-        title_frame = tk.Frame(main_frame, bg='#ffffff')
+        title_frame = tk.Frame(self.main_frame, bg=theme['bg_secondary'])
         title_frame.pack(fill=tk.X, pady=(0, 10))
         
         tk.Label(title_frame, text="📋 物品列表", 
                  font=('Microsoft YaHei UI', 14, 'bold'),
-                 bg='#ffffff', fg='#2c3e50').pack(side=tk.LEFT)
+                 bg=theme['bg_secondary'], fg=theme['fg']).pack(side=tk.LEFT)
         
         self.item_count_label = tk.Label(title_frame, text="共 0 件物品",
                                           font=('Microsoft YaHei UI', 10),
-                                          bg='#ffffff', fg='#7f8c8d')
+                                          bg=theme['bg_secondary'], fg=theme['fg_muted'])
         self.item_count_label.pack(side=tk.RIGHT)
         
-        tree_container = tk.Frame(main_frame, bg='#ecf0f1', relief=tk.SOLID, bd=1)
-        tree_container.pack(fill=tk.BOTH, expand=True)
+        self.tree_container = tk.Frame(self.main_frame, bg=theme['bg_tertiary'], relief=tk.SOLID, bd=1)
+        self.tree_container.pack(fill=tk.BOTH, expand=True)
         
         columns = ("id", "name", "category", "location", "quantity", "price")
-        self.tree = ttk.Treeview(tree_container, 
+        self.tree = ttk.Treeview(self.tree_container, 
                                  columns=columns, 
                                  show="headings",
                                  style='Custom.Treeview',
@@ -280,41 +349,43 @@ class MainWindow:
         
         self.tree.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=1, pady=1)
         
-        v_scrollbar = ttk.Scrollbar(tree_container, orient=tk.VERTICAL, command=self.tree.yview)
+        v_scrollbar = ttk.Scrollbar(self.tree_container, orient=tk.VERTICAL, command=self.tree.yview)
         v_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.tree.configure(yscrollcommand=v_scrollbar.set)
         
-        h_scrollbar = ttk.Scrollbar(main_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
+        h_scrollbar = ttk.Scrollbar(self.main_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
         h_scrollbar.pack(fill=tk.X, pady=(5, 0))
         self.tree.configure(xscrollcommand=h_scrollbar.set)
         
         self.tree.bind('<Double-1>', lambda e: self.open_edit_item_form())
         self.tree.bind('<ButtonRelease-1>', self.on_tree_select)
         
-        self.tree.tag_configure('oddrow', background='#f8f9fa')
-        self.tree.tag_configure('evenrow', background='#ffffff')
-        self.tree.tag_configure('low_stock', background='#fff3cd')
+        theme = theme_manager.get_theme()
+        self.tree.tag_configure('oddrow', background=theme['tree_oddrow'])
+        self.tree.tag_configure('evenrow', background=theme['tree_evenrow'])
+        self.tree.tag_configure('low_stock', background=theme['low_stock'])
         
         self.selected_item_label = None
     
     def create_status_bar(self):
-        status_frame = tk.Frame(self.root, bg='#ecf0f1', relief=tk.SUNKEN, bd=1)
-        status_frame.pack(fill=tk.X, side=tk.BOTTOM)
+        theme = theme_manager.get_theme()
+        self.status_frame = tk.Frame(self.root, bg=theme['status_bar'], relief=tk.SUNKEN, bd=1)
+        self.status_frame.pack(fill=tk.X, side=tk.BOTTOM)
         
         user_text = ""
         if self.current_user:
             role_text = "管理员" if self.current_user.role == 'admin' else "普通用户"
             user_text = f"👤 当前用户: {self.current_user.username} ({role_text})"
         
-        self.status_label = tk.Label(status_frame, text=user_text,
+        self.status_label = tk.Label(self.status_frame, text=user_text,
                                      font=('Microsoft YaHei UI', 9),
-                                     bg='#ecf0f1', fg='#7f8c8d',
+                                     bg=theme['status_bar'], fg=theme['fg_muted'],
                                      padx=10, pady=5)
         self.status_label.pack(side=tk.LEFT)
         
-        self.time_label = tk.Label(status_frame, text="",
+        self.time_label = tk.Label(self.status_frame, text="",
                                    font=('Microsoft YaHei UI', 9),
-                                   bg='#ecf0f1', fg='#7f8c8d',
+                                   bg=theme['status_bar'], fg=theme['fg_muted'],
                                    padx=10, pady=5)
         self.time_label.pack(side=tk.RIGHT)
         
@@ -330,6 +401,8 @@ class MainWindow:
         pass
     
     def load_items(self, category_name=None, location_name=None, search_text=None):
+        theme = theme_manager.get_theme()
+        
         for item in self.tree.get_children():
             self.tree.delete(item)
         
@@ -404,6 +477,17 @@ class MainWindow:
         self.location_filter_var.set("全部")
         self.load_items()
     
+    def get_selected_item(self):
+        selected = self.tree.selection()
+        if not selected:
+            return None
+        
+        item_values = self.tree.item(selected[0])['values']
+        item_id = item_values[0]
+        item_name = item_values[1]
+        
+        return {'id': item_id, 'name': item_name}
+    
     def open_add_item_form(self):
         ItemForm(self.root, self.refresh_all)
     
@@ -417,6 +501,23 @@ class MainWindow:
         item_id = item_values[0]
         
         ItemEditForm(self.root, item_id, self.refresh_all)
+    
+    def open_stock_in_form(self):
+        selected_item = self.get_selected_item()
+        if not selected_item:
+            messagebox.showwarning("提示", "请先选择要入库的物品")
+            return
+        
+        StockInForm(
+            self.root, 
+            item_id=selected_item['id'],
+            item_name=selected_item['name'],
+            current_user=self.current_user,
+            refresh_callback=self.refresh_all
+        )
+    
+    def open_stock_in_logs(self):
+        StockInLogViewer(self.root)
     
     def delete_selected_item(self):
         selected = self.tree.selection()
@@ -457,18 +558,21 @@ class MainWindow:
     def logout(self):
         confirm = messagebox.askyesno("确认退出", "确定要退出登录吗？")
         if confirm:
+            theme_manager.unregister_callback(self.on_theme_changed)
             self.root.destroy()
             from main import create_login_window
             create_login_window()
     
     def show_about(self):
-        about_text = """库存管理系统 v2.0
+        about_text = """库存管理系统 v2.1
 
 功能特点:
 • 用户登录验证（管理员/普通用户）
+• 深浅色主题切换
 • 物品分类管理
 • 位置分类管理
 • 物品增删改查
+• 物品入库功能（带记录）
 • 多条件筛选搜索
 
 默认账户:
