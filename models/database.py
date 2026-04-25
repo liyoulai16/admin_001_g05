@@ -39,6 +39,8 @@ def init_db():
         location_id INTEGER,
         quantity INTEGER NOT NULL,
         price REAL NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (category_id) REFERENCES categories (id),
         FOREIGN KEY (location_id) REFERENCES locations (id)
     )
@@ -52,6 +54,23 @@ def init_db():
         password TEXT NOT NULL,
         role TEXT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    ''')
+    
+    # 创建入库记录表
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS stock_in_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_id INTEGER NOT NULL,
+        quantity INTEGER NOT NULL,
+        previous_quantity INTEGER NOT NULL,
+        new_quantity INTEGER NOT NULL,
+        operator_id INTEGER,
+        operator_name TEXT,
+        remark TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (item_id) REFERENCES items (id),
+        FOREIGN KEY (operator_id) REFERENCES users (id)
     )
     ''')
     
