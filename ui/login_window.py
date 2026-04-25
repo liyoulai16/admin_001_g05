@@ -70,15 +70,15 @@ class LoginWindow:
         theme = theme_manager.get_theme()
         
         self.root.title("库存管理系统 - 登录")
-        self.root.geometry("500x620")
+        self.root.geometry("520x680")
         self.root.resizable(False, False)
         self.root.configure(bg=theme['bg'])
         
         screen_width = self.root.winfo_screenwidth()
         screen_height = self.root.winfo_screenheight()
-        x = (screen_width - 500) // 2
-        y = (screen_height - 620) // 2
-        self.root.geometry(f"500x620+{x}+{y}")
+        x = (screen_width - 520) // 2
+        y = (screen_height - 680) // 2
+        self.root.geometry(f"520x680+{x}+{y}")
     
     def create_login_form(self):
         theme = theme_manager.get_theme()
@@ -147,35 +147,37 @@ class LoginWindow:
         
         tk.Label(self.inner_form, text="登录角色", 
                  font=('Microsoft YaHei UI', 11, 'bold'), 
-                 bg=theme['card_bg'], fg=theme['fg']).pack(anchor=tk.W, pady=(0, 10))
+                 bg=theme['card_bg'], fg=theme['fg']).pack(anchor=tk.W, pady=(0, 15))
         
         self.role_var = tk.StringVar(value='user')
         role_container = tk.Frame(self.inner_form, bg=theme['card_bg'])
-        role_container.pack(fill=tk.X, pady=(0, 20))
+        role_container.pack(fill=tk.X, pady=(0, 25))
         
         admin_frame = tk.Frame(role_container, bg=theme['card_bg'])
-        admin_frame.pack(side=tk.LEFT, padx=(0, 40))
+        admin_frame.pack(side=tk.LEFT, padx=(0, 60))
         
         admin_radio = tk.Radiobutton(admin_frame, text=" 管理员", 
                                         variable=self.role_var, value='admin',
-                                        font=('Microsoft YaHei UI', 10),
+                                        font=('Microsoft YaHei UI', 11),
                                         bg=theme['card_bg'], fg=theme['fg_secondary'],
                                         selectcolor=theme['accent'],
                                         activebackground=theme['card_bg'], activeforeground=theme['fg'],
-                                        cursor='hand2')
-        admin_radio.pack(anchor=tk.W)
+                                        cursor='hand2',
+                                        indicatoron=1)
+        admin_radio.pack(anchor=tk.W, pady=5)
         
         user_frame = tk.Frame(role_container, bg=theme['card_bg'])
         user_frame.pack(side=tk.LEFT)
         
         user_radio = tk.Radiobutton(user_frame, text=" 普通用户", 
                                        variable=self.role_var, value='user',
-                                       font=('Microsoft YaHei UI', 10),
+                                       font=('Microsoft YaHei UI', 11),
                                        bg=theme['card_bg'], fg=theme['fg_secondary'],
                                        selectcolor=theme['accent'],
                                        activebackground=theme['card_bg'], activeforeground=theme['fg'],
-                                       cursor='hand2')
-        user_radio.pack(anchor=tk.W)
+                                       cursor='hand2',
+                                       indicatoron=1)
+        user_radio.pack(anchor=tk.W, pady=5)
         
         self.login_btn = tk.Button(self.inner_form, text="登  录", 
                                font=('Microsoft YaHei UI', 13, 'bold'),
